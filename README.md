@@ -158,3 +158,8 @@ python -m aircover_triage.chat_app
   - `LIS-TKT-0065` (Portuguese `rebooking` → `safety`): catches diabetic insulin refrigeration emergency.
   - `LIS-TKT-0070` (`unclear` → `safety`): catches shouting and grabbing suitcase handle.
   - `LIS-TKT-0072` (`rebooking`): enforces the 120% ceiling (**EUR 213.60/night**) despite the guest offering to pay more.
+
+### Review Note (What Changed After First Output)
+
+- **Multilingual & threat coverage:** Expanded `detect_safety_signals()` beyond English-only keywords so Portuguese medical cues (`diabético`, `insulina`, `frigorífico`), physical grabbing/extortion (`grabbed my suitcase`), and dark/alone/watched cues (`no lobby`, `stopped to watch me`, `battery is at 9%`) trigger Gate 1 automatically on unseen tickets.
+- **Rejected shortcut:** Refused to rely on `guest_requested` or auto-issue a refund on `LIS-TKT-0075` even though Chloe asked for EUR 148 back; the UI explicitly surfaces every `BLOCKED` tool alongside the live Trust & Safety hand-off reply.
