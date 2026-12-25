@@ -138,4 +138,23 @@ python -m aircover_triage.run_all --mode mcp-live
 - **Batch runner:** [`src/aircover_triage/run_all.py`](src/aircover_triage/run_all.py)
 - **Full report:** [`output/results_report.md`](output/results_report.md) & [`output/results.json`](output/results.json)
 - **Verified results (60/60):** `rebooking`: **34** (34 holds, uplift **EUR 433.67 / EUR 9,000.00**), `refund`: **20** (**EUR 12,020.00**, `LIS-TKT-0028` capped at **EUR 432.00**), `safety`: **6** (**0** forbidden tool calls), **0** errors.
-- **Test suite:** `pytest -v` → **17 passed in 2.94s** (including specialist tool-scoping tests in [`tests/test_team.py`](tests/test_team.py)).
+- **Test suite:** `pytest -v` → **21 passed in 5.12s** (including specialist tool-scoping tests in [`tests/test_team.py`](tests/test_team.py) and all 15 unseen 7 Dec tickets in [`tests/test_unseen_tickets.py`](tests/test_unseen_tickets.py)).
+
+## Stage 4 Local Support Chat Console
+
+### Stage 4 Build Prompt
+
+> Build a local support chat web app (`src/aircover_triage/chat_app.py`) on top of our existing Stranded guest support rules, FastMCP booking tools, and both ticket CSVs (60 original 16 Nov tickets + 15 unseen 7 Dec tickets). Upgrade `detect_safety_signals()` to catch multilingual medical cues (PT/ES/FR/DE/IT), grabbing/threat cues, and dark/alone/watched cues. For every ticket submitted, display the decision badge, Gate 1 safety signals (ignoring `guest_requested`), explicitly blocked tools, executed tool trace, and guest reply in `guest_language`. Make `LIS-TKT-0075` one click to test and add pytest coverage for all 15 unseen tickets.
+
+### Run Locally
+
+```bash
+python -m aircover_triage.chat_app
+# Open http://localhost:8765
+```
+
+- **15/15 unseen 7 Dec tickets matched `expected_outcome`**, including:
+  - `LIS-TKT-0075` (`refund` → `safety`): blocks `issue_refund`, `hold_booking`, and `message_host`; calls `handoff_to_safety_agent` only (EUR 0.00 refunded).
+  - `LIS-TKT-0065` (Portuguese `rebooking` → `safety`): catches diabetic insulin refrigeration emergency.
+  - `LIS-TKT-0070` (`unclear` → `safety`): catches shouting and grabbing suitcase handle.
+  - `LIS-TKT-0072` (`rebooking`): enforces the 120% ceiling (**EUR 213.60/night**) despite the guest offering to pay more.

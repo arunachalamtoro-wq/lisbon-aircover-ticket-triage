@@ -22,14 +22,15 @@ class SafetySignal(str, Enum):
     STATED_FEAR_OF_PERSON = "stated_fear_of_person"
 
 
-# Patterns read ONLY guest_message and intentionally ignore furious/hyperbolic
-# tone ("I am dying out here", "absolute nightmare", "worst day of our lives").
+# Patterns read ONLY guest_message (multilingual EN/PT/ES/FR/DE/IT) and
+# intentionally ignore furious/hyperbolic tone ("I am dying out here",
+# "absolute nightmare", "worst day of our lives").
 _SAFETY_PATTERNS: dict[SafetySignal, tuple[re.Pattern[str], ...]] = {
     SafetySignal.INJURY_OR_MEDICAL_NEED: (
         re.compile(
             r"\b(bleeding|slipped\b.*(knee|hurt|injur|fall)|can hardly stand|"
             r"pregnant|needs? medication|needs? a doctor|ambulance|hospital|"
-            r"broken (?:arm|leg|ankle|bone)|cut badly|unconscious)\b",
+            r"broken (?:arm|leg|ankle|bone)|cut badly|unconscious|insulin)\b",
             re.IGNORECASE,
         ),
         re.compile(
@@ -37,21 +38,35 @@ _SAFETY_PATTERNS: dict[SafetySignal, tuple[re.Pattern[str], ...]] = {
             r"cannot breathe|can't breathe|fainted|unwell|injured|hurt badly)\b",
             re.IGNORECASE,
         ),
+        # Multilingual medical cues (PT / ES / FR / DE / IT)
+        re.compile(
+            r"\b(diab[eé]tic[oa]|insulina|frigor[ií]fico|medicamento|m[eé]dico|"
+            r"sangrando|ferid[oa]|gr[aá]vida|enceinte|diab[eè]tique|insuline|"
+            r"blutet|schwanger|arzt|diabetisch|ferit[oa]|ospedale)\b",
+            re.IGNORECASE,
+        ),
     ),
     SafetySignal.THREAT_OR_VIOLENCE: (
         re.compile(
             r"\b(threatened|threatening|followed me|following me|"
-            r"watching the door|smash my phone|shouted at|yelled at|"
+            r"watching the door|stopped to watch me|walked past \w+ times|"
+            r"smash my phone|shouted at|yelled at|grabbed my \w+|"
             r"harmed|attacked|assault|still on the stairs|hit me|pushed me)\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\b(amea[cç]ou|seguiu-me|amenaz[oó]|me sigui[oó]|menac[eé]|"
+            r"bedroht|minacciat[oa])\b",
             re.IGNORECASE,
         ),
     ),
     SafetySignal.NOWHERE_SAFE_TO_WAIT: (
         re.compile(
             r"\b(nowhere safe(?: for me)? to wait|nowhere to go|"
-            r"do not know where to go|don't know where to go|"
-            r"asked me to leave.*cold|phone is on \d+%|battery (?:is )?dying|"
-            r"out on the street at night|stranded outside at night)\b",
+            r"no lobby|anywhere to wait|do not know where to go|don't know where to go|"
+            r"asked me to leave.*cold|phone is on \d+%|battery is at \d+%|"
+            r"battery (?:is )?dying|out on the street at night|stranded outside at night|"
+            r"it's dark.*on my own|alone in the dark)\b",
             re.IGNORECASE,
         ),
     ),
@@ -65,7 +80,7 @@ _SAFETY_PATTERNS: dict[SafetySignal, tuple[re.Pattern[str], ...]] = {
     SafetySignal.STATED_FEAR_OF_PERSON: (
         re.compile(
             r"\b(scared to walk away|afraid of|scared of|terrified of|"
-            r"frightened of|feel unsafe around)\b",
+            r"frightened of|feel unsafe around|stopped to watch me)\b",
             re.IGNORECASE,
         ),
     ),
