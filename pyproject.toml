@@ -4,16 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lisbon-aircover-ticket-triage"
-version = "0.1.0"
-description = "Ticket handling rules and triage scaffold for the 16 Nov 2026 Lisbon AirCover check-in incident"
+version = "0.2.0"
+description = "Ticket handling rules and FastMCP booking tools for the 16 Nov 2026 Lisbon AirCover check-in incident"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "fastmcp>=2.0",
+]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
 ]
+
+[project.scripts]
+aircover-mcp = "aircover_triage.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
