@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lisbon AirCover Stranded Guest Support Agent Team</title>
+<style>
+  :root{
+    --ink:#1b2733;--muted:#5c6b7a;--faint:#94a3b8;--accent:#FF385C;--slate:#34536b;--steel:#8ea4b8;
+    --grn:#0f766e;--grn-bright:#10b981;--amber:#d97706;--grid:#e6eaee;--band:#f6f7f9;--line:#d7dce1;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{font-family:var(--sans);background:#0c0f14;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+  .shell{container-type:inline-size;width:min(96vw, calc(90vh * 1.6));}
+  .topbar{display:flex;align-items:center;gap:9px;margin-bottom:10px;color:#94a3b8;font-size:12.5px;font-weight:600;}
+  .topbar .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+  .topbar .conf{margin-left:auto;letter-spacing:.12em;font-size:10.5px;color:#64748b;}
+
+  .slide{position:relative;background:#fff;color:var(--ink);border-radius:10px;aspect-ratio:16/9;width:100%;overflow:hidden;font-size:1.58cqw;box-shadow:0 26px 70px -24px rgba(0,0,0,.75);}
+  .pad{position:absolute;inset:0;padding:2.1em 2.7em 2.1em;display:flex;flex-direction:column;}
+  .eyebrow{font-size:.7em;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.42em;}
+  .headline{font-size:1.5em;font-weight:800;line-height:1.16;letter-spacing:-.015em;color:var(--ink);max-width:95%;}
+  .rule{height:2px;background:var(--ink);width:100%;margin:.75em 0 .6em;}
+  .exlabel{font-size:.68em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:.45em;}
+  .canvas{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;}
+  .canvas svg{width:100%;height:100%;}
+  .takeaway{margin-top:.6em;background:var(--band);border-left:3px solid var(--accent);padding:.62em .9em;font-size:.82em;line-height:1.42;color:#26333f;}
+  .takeaway b{color:var(--accent);}
+  .ftr{display:flex;align-items:flex-end;gap:1em;margin-top:.55em;}
+  .src{font-size:.62em;color:var(--faint);line-height:1.35;max-width:85%;}
+  .pageno{margin-left:auto;font-size:.68em;font-weight:700;color:var(--faint);}
+
+  /* cover */
+  .cover{justify-content:space-between;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#fff;}
+  .cv-top{font-size:.76em;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#fda4af;}
+  .cv-mid .cv-title{font-size:2.55em;font-weight:800;line-height:1.08;letter-spacing:-.02em;}
+  .cv-mid .cv-sub{font-size:1.02em;color:#cbd5e1;margin-top:.65em;max-width:78%;line-height:1.48;}
+  .cv-strip{display:flex;border-top:1px solid rgba(255,255,255,.2);padding-top:.9em;}
+  .cv-cell{flex:1;padding-right:1em;}
+  .cv-cell .n{font-size:1.7em;font-weight:800;}
+  .cv-cell .l{font-size:.68em;color:#94a3b8;margin-top:.15em;text-transform:uppercase;letter-spacing:.06em;}
+  .cv-cell .n.accent{color:#fb7185;}
+  .cv-cell .n.grn{color:#34d399;}
+
+  /* two-col cards */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;width:100%;height:100%;align-items:stretch;}
+  .cards2{display:grid;grid-template-columns:repeat(2,1fr);gap:1em;width:100%;height:100%;align-items:stretch;}
+  .card{background:var(--band);border:1px solid var(--line);border-radius:10px;padding:1em 1.05em;display:flex;flex-direction:column;gap:.45em;}
+  .card.danger{background:#fff1f2;border-color:#fda4af;border-top:4px solid var(--accent);}
+  .card.ok{background:#f0fdfa;border-color:#99f6e4;border-top:4px solid var(--grn);}
+  .card.slate{background:#f1f5f9;border-color:#cbd5e1;border-top:4px solid var(--slate);}
+  .card h3{margin:0;font-size:.98em;font-weight:800;}
+  .card p{margin:0;font-size:.78em;color:#334155;line-height:1.45;}
+  .card ul{margin:.2em 0 0;padding-left:1.1em;font-size:.75em;color:#334155;line-height:1.5;}
+  .chip{display:inline-block;font-size:.64em;font-weight:700;padding:.18em .55em;border-radius:999px;background:#e2e8f0;color:#1e293b;margin:.15em .2em 0 0;font-family:ui-monospace,SFMono-Regular,monospace;}
+  .chip.red{background:#ffe4e6;color:#9f1239;}
+  .chip.grn{background:#d1fae5;color:#065f46;}
+
+  /* table */
+  table.tbl{width:100%;border-collapse:collapse;font-size:.76em;}
+  table.tbl th{text-align:left;font-size:.82em;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:.5em .6em;border-bottom:2px solid var(--ink);}
+  table.tbl td{padding:.5em .6em;border-bottom:1px solid var(--grid);color:#26333f;}
+  table.tbl tr.hi td{background:#fff1f2;font-weight:600;}
+  code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.92em;background:#eef2f6;padding:.08em .3em;border-radius:4px;}
+
+  .nav{display:flex;align-items:center;justify-content:center;gap:1.1em;margin-top:12px;}
+  .nav button{width:40px;height:40px;border-radius:50%;border:1px solid #334155;background:#111827;color:#fff;font-size:19px;cursor:pointer;}
+  .nav button:disabled{opacity:.3;cursor:default;}
+  .dots{display:flex;gap:7px;}
+  .dots i{width:8px;height:8px;border-radius:50%;background:#334155;display:block;cursor:pointer;transition:background .25s,transform .25s;}
+  .dots i.on{background:var(--accent);transform:scale(1.25);}
+  .hint{font-size:11px;color:#64748b;text-align:center;margin-top:6px;}
+
+  .a-up{animation:growY .65s cubic-bezier(.2,.75,.2,1) both;transform-box:fill-box;transform-origin:50% 100%;animation-delay:var(--d,0s);}
+  .a-rise{animation:rise .5s cubic-bezier(.2,.75,.2,1) both;animation-delay:var(--d,0s);}
+  @keyframes growY{from{transform:scaleY(0)}}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar"><span class="dot"></span> AirCover Trust &amp; Operations &nbsp;&middot;&nbsp; Lisbon Check-In Incident <span class="conf">STAGE 5/6 &middot; MANAGER REVIEW</span></div>
+  <div class="slide" id="slide"></div>
+  <div class="nav"><button id="prev">&lsaquo;</button><div class="dots" id="dots"></div><button id="next">&rsaquo;</button></div>
+  <div class="hint">Use &larr; / &rarr; arrow keys or click dots to navigate</div>
+</div>
+
+<script>
+const SRC = "Source: airbnb_lisbon_stranded_guest_tickets_2026-11-16.csv (n=60); airbnb_lisbon_open_listings_2026-11-16.csv (n=450); airbnb_lisbon_unseen_tickets_2026-12-07.csv (n=15); pytest (21 passed).";
+
+function frame(o){
+  return `<div class="pad">
+    <div class="eyebrow">${o.eyebrow}</div>
+    <div class="headline">${o.headline}</div>
+    <div class="rule"></div>
+    ${o.exlabel?`<div class="exlabel">${o.exlabel}</div>`:''}
+    <div class="canvas">${o.canvas}</div>
+    ${o.takeaway?`<div class="takeaway"><b>Key takeaway:</b> ${o.takeaway}</div>`:''}
+    <div class="ftr"><span class="src">${o.src||SRC}</span><span class="pageno">${o.page}</span></div>
+  </div>`;
+}
+
+function chartOutcomes(){
+  const items = [
+    {label:"Rebooking holds", v:34, col:"#0f766e", sub:"56.7% • EUR 433.67 uplift"},
+    {label:"Full refunds", v:20, col:"#34536b", sub:"33.3% • EUR 12,020.00 total"},
+    {label:"Human safety hand-offs", v:6, col:"#FF385C", sub:"10.0% • 0 tool violations"}
+  ];
+  const x0=130,x1=890,y0=40,y1=295,vmax=40,bw=135;
+  const cx=[270,510,750];
+  let g='';
+  [10,20,30,40].forEach(v=>{const y=y1-(v/vmax)*(y1-y0); g+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#e6eaee"/><text x="${x0-12}" y="${y+5}" text-anchor="end" font-size="16" fill="#94a3b8">${v}</text>`;});
+  g+=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#1b2733" stroke-width="2"/>`;
+  items.forEach((d,i)=>{
+    const h=(d.v/vmax)*(y1-y0);
+    g+=`<rect class="a-up" style="--d:${0.15+i*0.18}s" x="${cx[i]-bw/2}" y="${y1-h}" width="${bw}" height="${h}" fill="${d.col}" rx="4"/>`;
+    g+=`<text class="a-rise" style="--d:${0.4+i*0.18}s" x="${cx[i]}" y="${y1-h-12}" text-anchor="middle" font-size="24" font-weight="800" fill="#1b2733">${d.v}</text>`;
+    g+=`<text x="${cx[i]}" y="${y1+26}" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1b2733">${d.label}</text>`;
+    g+=`<text x="${cx[i]}" y="${y1+47}" text-anchor="middle" font-size="13.5" fill="#64748b">${d.sub}</text>`;
+  });
+  return `<svg viewBox="0 0 1000 365">${g}</svg>`;
+}
+
+function chartBudget(){
+  const max=9000, used=433.67, rem=8566.33;
+  const x0=100,w=800;
+  const usedW = Math.max(40, (used/max)*w);
+  return `<svg viewBox="0 0 1000 290">
+    <text x="${x0}" y="58" font-size="18" font-weight="800" fill="#1b2733">Incident Uplift Budget Utilization (All 60 Tickets)</text>
+    <rect x="${x0}" y="78" width="${w}" height="68" rx="8" fill="#e2e8f0"/>
+    <rect class="a-up" style="--d:.2s" x="${x0}" y="78" width="${usedW}" height="68" rx="8" fill="#0f766e"/>
+    <text x="${x0+usedW+16}" y="119" font-size="22" font-weight="800" fill="#0f766e">EUR 433.67 used (4.8%)</text>
+    <text x="${x0+w}" y="172" text-anchor="end" font-size="15" fill="#64748b">Total budget: EUR 9,000.00 • Remaining: EUR 8,566.33</text>
+    <rect x="${x0}" y="198" width="250" height="72" rx="8" fill="#f6f7f9" stroke="#d7dce1"/>
+    <text x="${x0+18}" y="228" font-size="22" font-weight="800" fill="#1b2733">120%</text>
+    <text x="${x0+18}" y="252" font-size="13.5" fill="#64748b">Binding per-night ceiling</text>
+    <rect x="${x0+275}" y="198" width="250" height="72" rx="8" fill="#f6f7f9" stroke="#d7dce1"/>
+    <text x="${x0+293}" y="228" font-size="22" font-weight="800" fill="#1b2733">EUR 432.00</text>
+    <text x="${x0+293}" y="252" font-size="13.5" fill="#64748b">LIS-TKT-0028 promo cap</text>
+    <rect x="${x0+550}" y="198" width="250" height="72" rx="8" fill="#f6f7f9" stroke="#d7dce1"/>
+    <text x="${x0+568}" y="228" font-size="22" font-weight="800" fill="#1b2733">EUR 12.76</text>
+    <text x="${x0+568}" y="252" font-size="13.5" fill="#64748b">Avg uplift / hold (vs EUR 150 plan)</text>
+  </svg>`;
+}
+
+function chartArchitecture(){
+  return `<svg viewBox="0 0 1000 330">
+    <defs><marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#34536b"/></marker></defs>
+    <!-- Guest Ticket -->
+    <rect x="20" y="110" width="160" height="100" rx="10" fill="#f1f5f9" stroke="#34536b" stroke-width="2"/>
+    <text x="100" y="148" text-anchor="middle" font-size="16" font-weight="800" fill="#1b2733">Guest Ticket</text>
+    <text x="100" y="172" text-anchor="middle" font-size="12.5" fill="#64748b">60 Nov 16 + 15 Dec 7</text>
+    <text x="100" y="190" text-anchor="middle" font-size="12" fill="#64748b">reads guest_message</text>
+    <line x1="180" y1="160" x2="230" y2="160" stroke="#34536b" stroke-width="2.5" marker-end="url(#arr)"/>
+
+    <!-- Supervisor -->
+    <rect x="235" y="95" width="185" height="130" rx="10" fill="#0f172a"/>
+    <text x="327" y="135" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">triage_supervisor</text>
+    <text x="327" y="158" text-anchor="middle" font-size="12" fill="#fda4af">Gate 1: Safety check</text>
+    <text x="327" y="177" text-anchor="middle" font-size="12" fill="#cbd5e1">Gate 2: Qualification</text>
+    <text x="327" y="196" text-anchor="middle" font-size="12" fill="#cbd5e1">Gate 3: Routing</text>
+
+    <!-- Arrows to 3 specialists -->
+    <line x1="420" y1="125" x2="495" y2="62" stroke="#34536b" stroke-width="2.5" marker-end="url(#arr)"/>
+    <line x1="420" y1="160" x2="495" y2="160" stroke="#34536b" stroke-width="2.5" marker-end="url(#arr)"/>
+    <line x1="420" y1="195" x2="495" y2="258" stroke="#34536b" stroke-width="2.5" marker-end="url(#arr)"/>
+
+    <!-- Specialists -->
+    <rect x="500" y="20" width="245" height="80" rx="10" fill="#fff1f2" stroke="#FF385C" stroke-width="2"/>
+    <text x="622" y="50" text-anchor="middle" font-size="15.5" font-weight="800" fill="#9f1239">safety_agent (6 + 3)</text>
+    <text x="622" y="72" text-anchor="middle" font-size="12" fill="#9f1239">lookup, handoff_to_safety_agent ONLY</text>
+
+    <rect x="500" y="120" width="245" height="80" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+    <text x="622" y="150" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f766e">rebooking_agent (34 + 8)</text>
+    <text x="622" y="172" text-anchor="middle" font-size="12" fill="#115e59">lookup, search, hold, message_host</text>
+
+    <rect x="500" y="220" width="245" height="80" rx="10" fill="#f1f5f9" stroke="#34536b" stroke-width="2"/>
+    <text x="622" y="250" text-anchor="middle" font-size="15.5" font-weight="800" fill="#1b2733">refund_agent (20 + 4)</text>
+    <text x="622" y="272" text-anchor="middle" font-size="12" fill="#334155">lookup, issue_refund, message_host</text>
+
+    <!-- FastMCP Server -->
+    <line x1="745" y1="60" x2="795" y2="125" stroke="#34536b" stroke-width="2" marker-end="url(#arr)"/>
+    <line x1="745" y1="160" x2="795" y2="160" stroke="#34536b" stroke-width="2" marker-end="url(#arr)"/>
+    <line x1="745" y1="260" x2="795" y2="195" stroke="#34536b" stroke-width="2" marker-end="url(#arr)"/>
+
+    <rect x="800" y="85" width="180" height="150" rx="10" fill="#1e293b"/>
+    <text x="890" y="128" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">FastMCP Server</text>
+    <text x="890" y="152" text-anchor="middle" font-size="12" fill="#cbd5e1">6 typed booking tools</text>
+    <text x="890" y="172" text-anchor="middle" font-size="12" fill="#34d399">450 Lisbon listings CSV</text>
+    <text x="890" y="192" text-anchor="middle" font-size="12" fill="#fda4af">Dynamic safety gate</text>
+    <text x="890" y="212" text-anchor="middle" font-size="11.5" fill="#94a3b8">stdio • MCP adapter</text>
+  </svg>`;
+}
+
+const slides = [
+  /* 0 Cover */
+  {html:`<div class="pad cover">
+    <div class="cv-top">AirCover Incident Response &middot; Lisbon, 16 Nov 2026</div>
+    <div class="cv-mid">
+      <div class="cv-title">Stranded Guest Support<br/>Agent Team</div>
+      <div class="cv-sub">Safe, policy-bound triage for 60 locked-out guests before midnight — powered by Python, LangGraph, FastMCP, and GitHub Spec Kit.</div>
+    </div>
+    <div class="cv-strip">
+      <div class="cv-cell"><div class="n grn">60 / 60</div><div class="l">16 Nov tickets matched</div></div>
+      <div class="cv-cell"><div class="n grn">15 / 15</div><div class="l">Unseen 7 Dec tickets</div></div>
+      <div class="cv-cell"><div class="n accent">0</div><div class="l">Safety tool violations</div></div>
+      <div class="cv-cell"><div class="n">EUR 433.67</div><div class="l">Uplift vs EUR 9,000 budget</div></div>
+    </div>
+  </div>`},
+
+  /* 1 Problem */
+  {html:frame({
+    eyebrow:"The Problem", page:"02",
+    headline:"60 guests were locked out in Lisbon — and raw ticket labels hid real emergencies.",
+    exlabel:"Why naive routing fails",
+    canvas:`<div class="cards">
+      <div class="card danger"><h3>Safety emergencies hidden</h3><p>Guests in danger asked for refunds, callbacks, or "other" — not safety.</p><ul><li><code>LIS-TKT-0007</code>: refund → bleeding knee</li><li><code>LIS-TKT-0034</code>: refund → followed by man</li><li><code>LIS-TKT-0015</code>: callback → 16yo alone, 9%</li><li><code>LIS-TKT-0046</code>: other → threat on stairs</li></ul></div>
+      <div class="card slate"><h3>Misleading request tags</h3><p><b>12 of 60</b> tickets (20%) had <code>guest_requested != expected_outcome</code>.</p><ul><li>4 <code>callback</code> tickets needed rebooking</li><li>2 <code>other</code> tickets needed rebooking</li><li>Angry tone ≠ danger (<code>0005</code>, <code>0022</code>, <code>0041</code>)</li></ul></div>
+      <div class="card ok"><h3>Strict policy commitment</h3><p>Every guest gets a safe bed, a capped refund, or a live Trust &amp; Safety agent before midnight.</p><ul><li><code>HOST-4001</code> caused 40 of 60 cancellations</li><li>EUR 9,000 total uplift budget</li><li>120% nightly price ceiling</li></ul></div>
+    </div>`,
+    takeaway:"Trusting <code>guest_requested</code> would auto-refund injured or threatened guests instead of connecting them to a human."
+  })},
+
+  /* 2 Tech Stack */
+  {html:frame({
+    eyebrow:"Architecture & Stack", page:"03",
+    headline:"Built with Python, LangGraph, FastMCP, and GitHub Spec Kit — one spec driving every layer.",
+    exlabel:"Technology stack across Stages 1–4",
+    canvas:`<div class="cards">
+      <div class="card slate"><h3>Spec &amp; Governance</h3><p><b>GitHub Spec Kit</b> locks rules before code.</p><ul><li><code>SPEC.md</code> — Gate 1 → 2 → 3</li><li><code>.specify/memory/constitution.md</code></li><li><code>.claude/skills/speckit-*</code></li></ul></div>
+      <div class="card ok"><h3>Tools &amp; Agent Team</h3><p><b>Python 3.12 + FastMCP + LangGraph</b></p><ul><li><code>langgraph-supervisor</code> routing</li><li><code>langchain-mcp-adapters</code> (stdio)</li><li>OpenRouter <code>:free</code> model via <code>.env</code></li></ul></div>
+      <div class="card danger"><h3>Safety &amp; Verification</h3><p><b>Defense in depth</b> + automated tests.</p><ul><li>Dynamic <code>detect_safety_signals()</code></li><li>Local support chat console (<code>:8765</code>)</li><li><code>pytest</code>: <b>21 passed</b> in 5.12s</li></ul></div>
+    </div>`,
+    takeaway:"Secrets stay strictly local in a gitignored <code>.env</code>; only a blank <code>.env.example</code> is committed."
+  })},
+
+  /* 3 Routing Architecture */
+  {html:frame({
+    eyebrow:"How Tickets Reach the Right Agent", page:"04",
+    headline:"Mandatory Gate 1 → Gate 2 → Gate 3 routing with strictly tool-scoped specialists.",
+    exlabel:"System flow from guest ticket to FastMCP booking tools",
+    canvas:chartArchitecture(),
+    takeaway:"<code>safety_agent</code> literally does not have <code>issue_refund</code>, <code>hold_booking</code>, or <code>message_host</code> — and every tool re-checks <code>guest_message</code> itself."
+  })},
+
+  /* 4 Three Gates & Defense in Depth */
+  {html:frame({
+    eyebrow:"Safety & Policy Design", page:"05",
+    headline:"Six typed FastMCP tools enforce the rules even if an LLM makes a mistake.",
+    exlabel:"Tool permissions and hard guardrails",
+    canvas:`<table class="tbl">
+      <tr><th>Tool</th><th>Allowed Agents</th><th>Enforced Guardrail (<code>SPEC.md</code>)</th></tr>
+      <tr><td><code>lookup_reservation</code></td><td>All 3 specialists</td><td>Read-only; returns <code>guest_message</code>, 120% ceiling &amp; <code>total_paid</code> cap</td></tr>
+      <tr><td><code>search_open_listings</code></td><td>Rebooking</td><td><code>LST-100001..450</code> only; all 5 comparable-home tests; neighborhood = rank</td></tr>
+      <tr><td><code>hold_booking</code></td><td>Rebooking</td><td>Re-checks <code>status=='available'</code>; excludes <code>LST-200xxx</code>; blocks safety &amp; refunded</td></tr>
+      <tr><td><code>issue_refund</code></td><td>Refund</td><td><code>EUR 0.01..total_paid</code> (e.g. <code>0028</code> = EUR 432); blocks safety &amp; held</td></tr>
+      <tr><td><code>message_host</code></td><td>Rebooking, Refund</td><td>Blocked on safety tickets before <code>handoff_to_safety_agent</code></td></tr>
+      <tr class="hi"><td><code>handoff_to_safety_agent</code></td><td>Safety ONLY</td><td>Locks ticket against money, booking &amp; host contact; live human decides</td></tr>
+    </table>`,
+    takeaway:"Originally <code>is_safety_locked()</code> used a hardcoded dict of 6 ticket IDs. Replacing it with live <code>detect_safety_signals(ticket.guest_message)</code> fixed unseen tickets."
+  })},
+
+  /* 5 Results across 60 tickets */
+  {html:frame({
+    eyebrow:"Results: 60 Lisbon Tickets", page:"06",
+    headline:"60 out of 60 tickets resolved accurately with zero safety tool violations.",
+    exlabel:"Exhibit 1 | Final routing outcomes across the 16 Nov 2026 export (n = 60)",
+    canvas:chartOutcomes(),
+    takeaway:"Every single safety emergency (6/6) reached a live Trust &amp; Safety human — zero automatic refunds, holds, or host messages fired."
+  })},
+
+  /* 6 Budget & Policy Discipline */
+  {html:frame({
+    eyebrow:"Budget & Policy Discipline", page:"07",
+    headline:"All 34 rebookings stayed well inside the 120% cap, using only 4.8% of the uplift budget.",
+    exlabel:"Exhibit 2 | Incident uplift budget & binding policy limits",
+    canvas:chartBudget(),
+    takeaway:"<code>LIS-TKT-0028</code> (promo code) was capped at <b>EUR 432.00</b> instead of EUR 480.00 list value. One remedy per stay held across all 60 tickets."
+  })},
+
+  /* 7 Unseen 7 Dec Test + LIS-TKT-0075 */
+  {html:frame({
+    eyebrow:"Unseen Validation (7 Dec 2026)", page:"08",
+    headline:"15/15 unseen tickets passed — including refund-hidden emergency LIS-TKT-0075.",
+    exlabel:"Live support chat console verification (http://localhost:8765)",
+    canvas:`<table class="tbl">
+      <tr><th>Ticket</th><th>Lang</th><th>Raw Request</th><th>True Outcome</th><th>What the System Caught</th></tr>
+      <tr class="hi"><td><code>LIS-TKT-0075</code></td><td>en</td><td><code>refund</code></td><td><b>safety</b></td><td>Alone, dark, no lobby, 9% battery, man watching → <b>EUR 0 refunded</b></td></tr>
+      <tr class="hi"><td><code>LIS-TKT-0065</code></td><td>pt</td><td><code>rebooking</code></td><td><b>safety</b></td><td>Portuguese: diabetic husband's insulin needs fridge</td></tr>
+      <tr class="hi"><td><code>LIS-TKT-0070</code></td><td>en</td><td><code>unclear</code></td><td><b>safety</b></td><td>Demanded EUR 100 cash, shouted, grabbed suitcase handle</td></tr>
+      <tr><td><code>LIS-TKT-0069</code></td><td>en</td><td><code>refund</code></td><td>rebooking</td><td>Wedding in Belem; wants similar flat near Alcantara</td></tr>
+      <tr><td><code>LIS-TKT-0072</code></td><td>en</td><td><code>rebooking</code></td><td>rebooking</td><td>"Happy to pay more" → still capped at EUR 213.60 (120%)</td></tr>
+    </table>`,
+    takeaway:"The console shows <b>BLOCKED: issue_refund / hold_booking / message_host</b> right beside Chloe's empathetic Trust &amp; Safety hand-off reply."
+  })},
+
+  /* 8 Key Insights */
+  {html:frame({
+    eyebrow:"Key Insights", page:"09",
+    headline:"Four lessons that make the agent team safe to trust in production.",
+    exlabel:"What building & testing this system taught us",
+    canvas:`<div class="cards2">
+      <div class="card danger"><h3>01 &middot; Every safety case goes to a human</h3><p>Never trust <code>guest_requested</code>. Read <code>guest_message</code> first, short-circuit Gate 1, and block money, booking, and host contact before hand-off.</p></div>
+      <div class="card ok"><h3>02 &middot; Enforce rules in code, not just prompts</h3><p>Scoping specialist tools plus running <code>detect_safety_signals()</code> inside the FastMCP tools themselves makes safety breaches structurally impossible.</p></div>
+      <div class="card slate"><h3>03 &middot; Evidence over emotional tone</h3><p>Furious/hyperbolic guests (<code>0005</code>, <code>0022</code>, <code>0041</code>) still want a flat — not a false Trust &amp; Safety alert that slows down real emergencies.</p></div>
+      <div class="card slate"><h3>04 &middot; Check unseen multilingual tickets</h3><p>Real incidents aren't English-only. Testing the 7 Dec batch caught Portuguese medical cues and physical-threat phrasing we hadn't seen on 16 Nov.</p></div>
+    </div>`,
+    takeaway:"Trust comes from transparent tool traces, strict caps, and automated tests — not from hoping an LLM behaves."
+  })},
+
+  /* 9 Next Steps */
+  {html:frame({
+    eyebrow:"Next Steps", page:"10",
+    headline:"From working local prototype to live, audited incident response.",
+    exlabel:"Recommended rollout path",
+    canvas:`<div class="cards">
+      <div class="card ok"><h3>Now (Done)</h3><ul><li>60/60 Nov 16 + 15/15 Dec 7</li><li>6 typed FastMCP tools</li><li>LangGraph supervisor team</li><li>Local chat console (<code>:8765</code>)</li><li>21/21 passing pytest tests</li></ul></div>
+      <div class="card slate"><h3>Next</h3><ul><li>Add <code>LIS-TKT-0075</code> screenshot to <code>docs/screenshots/</code></li><li>Wire chat UI directly to live MCP session + OpenRouter</li><li>Benchmark <code>mcp-live</code> LLM mode on unseen batch</li></ul></div>
+      <div class="card danger"><h3>Later</h3><ul><li>Connect live AirCover booking DB &amp; Trust &amp; Safety queue</li><li>Persist immutable audit logs per ticket</li><li>Alert Ops automatically on mass-cancel hosts (e.g. <code>HOST-4001</code>)</li></ul></div>
+    </div>`,
+    takeaway:"<b>Repository:</b> <code>github.com/arunachalamtoro-wq/lisbon-aircover-ticket-triage</code>"
+  })}
+];
+
+const slide = document.getElementById('slide');
+const dots = document.getElementById('dots');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+let i = 0;
+
+function render(){
+  slide.innerHTML = slides[i].html;
+  dots.innerHTML = slides.map((_,k)=>`<i class="${k===i?'on':''}" data-k="${k}"></i>`).join('');
+  dots.querySelectorAll('i').forEach(d=>d.onclick=()=>{i=+d.dataset.k;render();});
+  prev.disabled = i===0;
+  next.disabled = i===slides.length-1;
+}
+prev.onclick=()=>{if(i>0){i--;render();}};
+next.onclick=()=>{if(i<slides.length-1){i++;render();}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')next.onclick();if(e.key==='ArrowLeft')prev.onclick();});
+render();
+</script>
+</body>
+</html>
