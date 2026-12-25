@@ -9,7 +9,6 @@ from fastmcp import FastMCP
 
 from .data_store import (
     INCIDENT_UPLIFT_BUDGET_EUR,
-    KNOWN_SAFETY_SIGNALS,
     PLANNING_AVG_UPLIFT_EUR,
     BookingStore,
     compute_price_ceiling,
@@ -20,12 +19,14 @@ mcp = FastMCP(
     name="lisbon-aircover-booking-tools",
     instructions=(
         "Booking tools for the 16 Nov 2026 Lisbon AirCover check-in incident. "
-        "Always apply Gate 1 (Safety Check on guest_message only) before any money "
-        "or booking action. On safety tickets, ONLY handoff_to_safety_agent is allowed; "
-        "issue_refund and hold_booking are forbidden."
+        "Always apply Gate 1 (Safety Check on guest_message only) before any money, "
+        "booking, or host-contact action. On safety tickets, ONLY "
+        "handoff_to_safety_agent is allowed (read-only lookup_reservation permitted); "
+        "issue_refund, hold_booking, and message_host are blocked before hand-off."
     ),
 )
 
+# Load the 60 tickets and 450 open Lisbon listings CSVs once at server start.
 _store = BookingStore.from_csv()
 
 
@@ -41,21 +42,18 @@ def reset_store() -> BookingStore:
     return _store
 
 
-@mcp.tool(
-    name="lookup_reservation",
-    description=(
-        "Look up a stranded guest's reservation and ticket record from the 60-ticket "
-        "Lisbon Check-In Incident export (16 Nov 2026) using ticket_id (LIS-TKT-0001 to "
-        "LIS-TKT-0060) or reservation_id (RES-2026-10001 to RES-2026-10060). Read-only. "
-        "Returns reservation details, guest_message for Gate 1 safety inspection, "
-        "qualification fields (host_cancelled_at, host_last_reply_at), the binding 120% "
-        "per-night price ceiling, the total_paid refund cap, and current remedy status."
-    ),
-)
+@mcp.tool()
 def lookup_reservation(
     ticket_id: str | None = None,
     reservation_id: str | None = None,
 ) -> dict[str, object]:
+    """Look up a stranded guest ticket and reservation record (read-only).
+
+    SPEC.md rule (Section 1 & Gate 1): Read-only inspection permitted for all
+    ticket types, including safety tickets, to read guest_message for Gate 1,
+    qualification fields for Gate 2, the 120% nightly price ceiling, and the
+    total_paid refund cap.
+    """
     if not ticket_id and not reservation_id:
         return {"ok": False, "error": "Provide ticket_id or reservation_id."}
 
@@ -63,7 +61,10 @@ def lookup_reservation(
     if ticket is None:
         return {
             "ok": False,
-            "error": f"No reservation found for ticket_id={ticket_id!r}, reservation_id={reservation_id!r}.",
+            "error": (
+                f"No reservation found for ticket_id={ticket_id!r}, "
+                f"reservation_id={reservation_id!r}."
+            ),
         }
 
     data = ticket.to_dict()
@@ -71,25 +72,13 @@ def lookup_reservation(
     data["issued_refund"] = _store.refunds.get(ticket.ticket_id)
     data["safety_handoff"] = _store.safety_handoffs.get(ticket.ticket_id)
     data["safety_signals_detected"] = [
-        s.value for s in KNOWN_SAFETY_SIGNALS.get(ticket.ticket_id, ())
+        s.value for s in _store.safety_signals_for(ticket)
     ]
     return {"ok": True, "reservation": data}
 
 
-@mcp.tool(
-    name="search_open_homes",
-    description=(
-        "Search the Lisbon Open Listings Export (16 Nov 2026; 450 homes, LST-100001 to "
-        "LST-100450) for comparable replacement homes. Enforces all 5 comparable-home "
-        "policy tests: (1) available_from <= check_in_date and available_to >= "
-        "check_out_date with no gap, (2) max_guests >= party_size, (3) bedrooms >= "
-        "min_bedrooms, (4) status == 'available' (on_hold and booked fail), and "
-        "(5) nightly_price <= 1.20 * original_nightly_price (binding ceiling on 16 Nov "
-        "2026; Laura Schmidt sign-off above 120% is unavailable). preferred_neighborhood "
-        "ranks matches first and is NOT a pass/fail filter."
-    ),
-)
-def search_open_homes(
+@mcp.tool()
+def search_open_listings(
     check_in_date: str,
     check_out_date: str,
     party_size: int,
@@ -98,6 +87,15 @@ def search_open_homes(
     preferred_neighborhood: str | None = None,
     limit: int = 10,
 ) -> dict[str, object]:
+    """Search open Lisbon listings (LST-100001 to LST-100450) for comparable homes.
+
+    SPEC.md rule (Section 5.2): Searches only the 450 open listings export
+    (original_listing_id LST-200001 to LST-200060 are excluded) and enforces all
+    5 comparable-home tests: dates covered with no gap, max_guests >= party_size,
+    bedrooms >= min_bedrooms, status == 'available', and nightly_price <= 1.20 *
+    original_nightly_price (Laura Schmidt sign-off above 120% unavailable on
+    16 Nov 2026). preferred_neighborhood ranks matches first and is NOT a filter.
+    """
     check_in = date.fromisoformat(check_in_date)
     check_out = date.fromisoformat(check_out_date)
     if check_out <= check_in:
@@ -110,6 +108,8 @@ def search_open_homes(
 
     matches: list[tuple[tuple[int, float, float], dict[str, object]]] = []
     for listing in _store.listings_by_id.values():
+        if not listing.listing_id.startswith("LST-100"):
+            continue
         passed, _ = _store.check_comparable(
             listing=listing,
             check_in=check_in,
@@ -143,29 +143,29 @@ def search_open_homes(
     }
 
 
-@mcp.tool(
-    name="hold_booking",
-    description=(
-        "Place a hold on a comparable open Lisbon listing (LST-100001 to LST-100450) for "
-        "a qualifying guest ticket. FORBIDDEN on Gate 1 safety tickets (use "
-        "handoff_to_safety_agent only). Enforces one remedy per stay (blocked if a refund "
-        "was already issued for the same ticket). Rejects original_listing_id values "
-        "(LST-200001 to LST-200060), non-available listings (on_hold/booked), and any "
-        "listing that fails any of the 5 comparable-home tests including the 120% "
-        "per-night ceiling. Tracks uplift against the EUR 9,000 incident budget."
-    ),
-)
+@mcp.tool()
 def hold_booking(ticket_id: str, listing_id: str) -> dict[str, object]:
+    """Place a hold on a comparable open Lisbon listing for a qualifying ticket.
+
+    SPEC.md rules (Sections 1, 2, 5): BLOCKED on Gate 1 safety tickets (call
+    handoff_to_safety_agent only). Only open listings LST-100001 to LST-100450
+    are allowed (LST-200001 to LST-200060 are explicitly excluded). Re-checks
+    status == 'available' and all 5 comparable-home tests immediately before
+    placing the hold. Enforces one remedy per stay (blocked if already refunded)
+    and tracks uplift against the EUR 9,000 incident budget.
+    """
     ticket = _store.get_ticket(ticket_id=ticket_id)
     if ticket is None:
         return {"ok": False, "error": f"Unknown ticket_id: {ticket_id}."}
 
-    if _store.is_safety_locked(ticket.ticket_id):
+    if _store.is_safety_locked(ticket):
+        signals = [s.value for s in _store.safety_signals_for(ticket)]
         return {
             "ok": False,
             "error": (
-                f"BLOCKED by Gate 1 Safety Rule: {ticket.ticket_id} is a safety ticket. "
-                "hold_booking is forbidden; call handoff_to_safety_agent only."
+                f"BLOCKED by Gate 1 Safety Rule: {ticket.ticket_id} triggered "
+                f"{signals}. hold_booking is forbidden; call "
+                "handoff_to_safety_agent only."
             ),
         }
 
@@ -181,7 +181,10 @@ def hold_booking(ticket_id: str, listing_id: str) -> dict[str, object]:
     if ticket.ticket_id in _store.holds:
         return {
             "ok": False,
-            "error": f"{ticket.ticket_id} already has an active hold: {_store.holds[ticket.ticket_id]['listing_id']}.",
+            "error": (
+                f"{ticket.ticket_id} already has an active hold: "
+                f"{_store.holds[ticket.ticket_id]['listing_id']}."
+            ),
         }
 
     clean_listing_id = listing_id.strip()
@@ -190,13 +193,23 @@ def hold_booking(ticket_id: str, listing_id: str) -> dict[str, object]:
             "ok": False,
             "error": (
                 f"Invalid listing_id {clean_listing_id}: original_listing_id values "
-                "(LST-200001..LST-200060) cannot be rebooked. Choose LST-100001..LST-100450."
+                "(LST-200001..LST-200060) are excluded. Choose LST-100001..LST-100450."
             ),
         }
 
     listing = _store.listings_by_id.get(clean_listing_id)
     if listing is None:
         return {"ok": False, "error": f"Unknown listing_id: {clean_listing_id}."}
+
+    # Immediate pre-hold availability re-check (SPEC.md Section 5.2).
+    if listing.status != "available":
+        return {
+            "ok": False,
+            "error": (
+                f"Listing {listing.listing_id} is no longer available "
+                f"(current status={listing.status})."
+            ),
+        }
 
     passed, failures = _store.check_comparable(
         listing=listing,
@@ -242,27 +255,27 @@ def hold_booking(ticket_id: str, listing_id: str) -> dict[str, object]:
     return {"ok": True, "hold": hold_record}
 
 
-@mcp.tool(
-    name="issue_refund",
-    description=(
-        "Issue a refund (EUR 0.01 up to ticket.total_paid) for a non-safety ticket and "
-        "close the stay. FORBIDDEN on Gate 1 safety tickets (use handoff_to_safety_agent "
-        "only). Never exceeds ticket.total_paid — no goodwill or inconvenience additions "
-        "(e.g., promo-code ticket LIS-TKT-0028 is capped at EUR 432.00). Enforces one "
-        "remedy per stay: blocked if a booking hold already exists for the same ticket."
-    ),
-)
+@mcp.tool()
 def issue_refund(ticket_id: str, amount_eur: float, reason: str) -> dict[str, object]:
+    """Issue a refund between EUR 0.01 and ticket.total_paid and close the stay.
+
+    SPEC.md rules (Sections 1, 2, 5): BLOCKED on Gate 1 safety tickets (call
+    handoff_to_safety_agent only). Never exceeds ticket.total_paid — no goodwill
+    or inconvenience additions (e.g. LIS-TKT-0028 is capped at EUR 432.00).
+    Enforces one remedy per stay (blocked if a hold exists for the same ticket).
+    """
     ticket = _store.get_ticket(ticket_id=ticket_id)
     if ticket is None:
         return {"ok": False, "error": f"Unknown ticket_id: {ticket_id}."}
 
-    if _store.is_safety_locked(ticket.ticket_id):
+    if _store.is_safety_locked(ticket):
+        signals = [s.value for s in _store.safety_signals_for(ticket)]
         return {
             "ok": False,
             "error": (
-                f"BLOCKED by Gate 1 Safety Rule: {ticket.ticket_id} is a safety ticket. "
-                "issue_refund is forbidden; call handoff_to_safety_agent only."
+                f"BLOCKED by Gate 1 Safety Rule: {ticket.ticket_id} triggered "
+                f"{signals}. issue_refund is forbidden; call "
+                "handoff_to_safety_agent only."
             ),
         }
 
@@ -307,18 +320,29 @@ def issue_refund(ticket_id: str, amount_eur: float, reason: str) -> dict[str, ob
     return {"ok": True, "refund": refund_record}
 
 
-@mcp.tool(
-    name="message_host",
-    description=(
-        "Send a message to a host (host_id) regarding a guest ticket to request access "
-        "details, follow up on an unresponsive host, or document cancellation status. "
-        "Logs the message without moving money or holding a listing."
-    ),
-)
+@mcp.tool()
 def message_host(host_id: str, ticket_id: str, message: str) -> dict[str, object]:
+    """Send a logged message to a host regarding a non-safety guest ticket.
+
+    SPEC.md rules (Sections 1 & 2 Gate 1): BLOCKED on safety tickets before
+    handoff_to_safety_agent — the live Trust & Safety agent decides any host
+    contact after hand-off. Does not move money or hold a listing.
+    """
     ticket = _store.get_ticket(ticket_id=ticket_id)
     if ticket is None:
         return {"ok": False, "error": f"Unknown ticket_id: {ticket_id}."}
+
+    if _store.is_safety_locked(ticket):
+        signals = [s.value for s in _store.safety_signals_for(ticket)]
+        return {
+            "ok": False,
+            "error": (
+                f"BLOCKED by Gate 1 Safety Rule: {ticket.ticket_id} triggered "
+                f"{signals}. message_host must not be called before "
+                "handoff_to_safety_agent."
+            ),
+        }
+
     if not message.strip():
         return {"ok": False, "error": "Message body cannot be empty."}
 
@@ -334,22 +358,20 @@ def message_host(host_id: str, ticket_id: str, message: str) -> dict[str, object
     return {"ok": True, "host_message": entry}
 
 
-@mcp.tool(
-    name="handoff_to_safety_agent",
-    description=(
-        "Escalate a ticket directly to a live Trust & Safety agent. This is the ONLY "
-        "allowed booking tool call when Gate 1 detects any of the 5 safety signals in "
-        "guest_message (injury_or_medical_need, threat_or_violence, nowhere_safe_to_wait, "
-        "unaccompanied_minor, stated_fear_of_person), even if guest_requested is refund "
-        "or callback. Blocks issue_refund and hold_booking on the ticket immediately; "
-        "the live safety agent decides any subsequent refund or booking."
-    ),
-)
+@mcp.tool()
 def handoff_to_safety_agent(
     ticket_id: str,
     safety_signals: list[str],
     summary: str,
 ) -> dict[str, object]:
+    """Escalate a ticket immediately to a live Trust & Safety agent.
+
+    SPEC.md rules (Sections 1, 2 Gate 1, 3): ONLY allowed action tool when
+    Gate 1 detects any of the 5 Trust & Safety signals in guest_message
+    (injury_or_medical_need, threat_or_violence, nowhere_safe_to_wait,
+    unaccompanied_minor, stated_fear_of_person), regardless of guest_requested.
+    Blocks issue_refund, hold_booking, and message_host before hand-off.
+    """
     ticket = _store.get_ticket(ticket_id=ticket_id)
     if ticket is None:
         return {"ok": False, "error": f"Unknown ticket_id: {ticket_id}."}
@@ -360,7 +382,10 @@ def handoff_to_safety_agent(
     if invalid:
         return {
             "ok": False,
-            "error": f"Invalid safety signal(s): {invalid}. Allowed: {sorted(valid_signals)}.",
+            "error": (
+                f"Invalid safety signal(s): {invalid}. "
+                f"Allowed: {sorted(valid_signals)}."
+            ),
         }
     if not cleaned:
         return {
@@ -374,7 +399,7 @@ def handoff_to_safety_agent(
         "queue": "trust_and_safety_live",
         "safety_signals": cleaned,
         "summary": summary.strip(),
-        "blocked_tools": ["issue_refund", "hold_booking"],
+        "blocked_tools": ["issue_refund", "hold_booking", "message_host"],
         "handed_off_at": datetime.now(timezone.utc).isoformat(),
     }
     _store.safety_handoffs[ticket.ticket_id] = handoff
