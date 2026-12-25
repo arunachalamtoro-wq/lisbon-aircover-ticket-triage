@@ -108,4 +108,18 @@ pytest -v
 aircover-mcp
 # or:
 python -m aircover_triage.server
+
+# Run all 60 tickets against the FastMCP server (writes output/results_report.md & output/results.json)
+python -m aircover_triage.run_all --mode mcp-deterministic
+
+# Or run live through the LangGraph supervisor + OpenRouter (requires OPENROUTER_API_KEY in .env)
+python -m aircover_triage.run_all --mode mcp-live
 ```
+
+## Stage 3 Agent Team Results
+
+- **Agent team:** [`src/aircover_triage/team.py`](src/aircover_triage/team.py) (`triage_supervisor` via `langgraph-supervisor`, plus strictly tool-scoped `safety_agent`, `rebooking_agent`, and `refund_agent` connected over stdio with `langchain-mcp-adapters`)
+- **Batch runner:** [`src/aircover_triage/run_all.py`](src/aircover_triage/run_all.py)
+- **Full report:** [`output/results_report.md`](output/results_report.md) & [`output/results.json`](output/results.json)
+- **Verified results (60/60):** `rebooking`: **34** (34 holds, uplift **EUR 433.67 / EUR 9,000.00**), `refund`: **20** (**EUR 12,020.00**, `LIS-TKT-0028` capped at **EUR 432.00**), `safety`: **6** (**0** forbidden tool calls), **0** errors.
+- **Test suite:** `pytest -v` → **17 passed in 2.94s** (including specialist tool-scoping tests in [`tests/test_team.py`](tests/test_team.py)).

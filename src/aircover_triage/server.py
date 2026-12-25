@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP
 
 from .data_store import (
     INCIDENT_UPLIFT_BUDGET_EUR,
