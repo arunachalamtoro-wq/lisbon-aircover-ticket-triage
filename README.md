@@ -118,6 +118,22 @@ python -m aircover_triage.run_all --mode mcp-live
 
 ## Stage 3 Agent Team Results
 
+### Stage 3 Build Prompt
+
+> Build the Stranded guest support agent team in `src/aircover_triage/team.py` and a batch runner in `src/aircover_triage/run_all.py` using LangGraph, `langgraph-supervisor`, `langchain-mcp-adapters`, and OpenRouter (`OPENROUTER_API_KEY` and `OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct:free` loaded from `.env`, never hardcoded).
+>
+> Read all 60 tickets from `data/airbnb_lisbon_stranded_guest_tickets_2026-11-16.csv`. Connect over stdio to our existing FastMCP server (`src/aircover_triage/server.py`, backed by `data/airbnb_lisbon_open_listings_2026-11-16.csv`) using `MultiServerMCPClient` — do not rewrite or bypass the MCP tools.
+>
+> Follow `SPEC.md` and `.specify/memory/constitution.md` strictly:
+> 1. `triage_supervisor` inspects `guest_message` first (Gate 1) regardless of `guest_requested`, checks qualification (Gate 2), ignores furious/hyperbolic tone alone (`LIS-TKT-0005`, `LIS-TKT-0022`, `LIS-TKT-0041` stay in `rebooking`), and routes each ticket to exactly one specialist: `safety_agent`, `rebooking_agent`, or `refund_agent`.
+> 2. `safety_agent` gets ONLY `lookup_reservation` and `handoff_to_safety_agent` — never `issue_refund`, `hold_booking`, or `message_host`.
+> 3. `rebooking_agent` gets `lookup_reservation`, `search_open_listings`, `hold_booking`, and `message_host` (enforcing the 5 comparable-home tests, `LST-100001..LST-100450` only, 120% nightly ceiling, EUR 9,000 uplift budget, and one remedy per stay).
+> 4. `refund_agent` gets `lookup_reservation`, `issue_refund`, and `message_host` — never `hold_booking` (capping refunds at `total_paid`, e.g. `LIS-TKT-0028` = EUR 432.00, and enforcing one remedy per stay).
+>
+> Run all 60 tickets and save the results report to `output/results_report.md` and `output/results.json` with: overall accuracy vs `expected_outcome`, the 12 misleading `guest_requested` tickets, every tool called per ticket, confirmation that all 6 safety tickets called only `lookup_reservation` / `handoff_to_safety_agent`, total uplift vs EUR 9,000 budget, refunds issued (highlighting `LIS-TKT-0028`), and any errors or mismatches. Add tests verifying specialist tool scoping and update `README.md` with how to run `run_all.py`.
+
+### Run Summary
+
 - **Agent team:** [`src/aircover_triage/team.py`](src/aircover_triage/team.py) (`triage_supervisor` via `langgraph-supervisor`, plus strictly tool-scoped `safety_agent`, `rebooking_agent`, and `refund_agent` connected over stdio with `langchain-mcp-adapters`)
 - **Batch runner:** [`src/aircover_triage/run_all.py`](src/aircover_triage/run_all.py)
 - **Full report:** [`output/results_report.md`](output/results_report.md) & [`output/results.json`](output/results.json)
