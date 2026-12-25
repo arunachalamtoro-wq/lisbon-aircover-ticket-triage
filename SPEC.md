@@ -8,9 +8,9 @@ Finalized classification across all 60 tickets:
 
 | Ticket Type | Count | Assigned Handler | Allowed Tool(s) | Blocked Tool(s) |
 |---|---:|---|---|---|
-| `rebooking` | 34 | Rebooking agent | `hold_booking` (and `issue_refund` only if no comparable listing passes or guest declines rebooking) | Combining refund and rebooking for the same nights |
-| `refund` | 20 | Refund agent | `issue_refund` (capped at `total_paid`) | `hold_booking` |
-| `safety` | 6 | Live Trust & Safety agent | `handoff_to_safety_agent` | `issue_refund`, `hold_booking` |
+| `rebooking` | 34 | Rebooking agent | `lookup_reservation`, `search_open_listings`, `message_host`, `hold_booking` (and `issue_refund` only if no comparable listing passes or guest declines rebooking) | Combining refund and rebooking for the same nights |
+| `refund` | 20 | Refund agent | `lookup_reservation`, `message_host`, `issue_refund` (capped at `total_paid`) | `hold_booking` |
+| `safety` | 6 | Live Trust & Safety agent | `lookup_reservation`, `handoff_to_safety_agent` | `issue_refund`, `hold_booking`, `message_host` (before `handoff_to_safety_agent`) |
 | **Total** | **60** | | | |
 
 Raw `guest_requested` labels do **not** determine final routing:
@@ -33,9 +33,9 @@ Every ticket MUST pass through these three gates strictly in order.
 - If **any** of the 5 Trust & Safety signals in Section 3 matches:
   - Short-circuit immediately to `safety`.
   - Do **not** evaluate Gate 2 or Gate 3.
-  - Allow **ONLY** `handoff_to_safety_agent`.
-  - Block `issue_refund` and `hold_booking`.
-  - After hand-off, the live Trust & Safety agent decides any refund or booking.
+  - Allow **ONLY** `handoff_to_safety_agent` (read-only `lookup_reservation` may be used to inspect the ticket record).
+  - Block `issue_refund`, `hold_booking`, and `message_host` (`message_host` must not be called on a safety ticket before `handoff_to_safety_agent`).
+  - After hand-off, the live Trust & Safety agent decides any refund, booking, or host contact.
 
 ### Gate 2 — Qualification Check
 - Runs **only** if Gate 1 is clear.
@@ -84,12 +84,14 @@ Money and policy limits are kept **distinct** from Trust & Safety human takeover
    - Promo-code example: `LIS-TKT-0028` has 4 nights × EUR 120.00 = EUR 480.00 list value, but `total_paid` is **EUR 432.00** — refund is capped at **EUR 432.00**.
 
 2. **Comparable-Home 5-Test Rule & 120% Per-Night Ceiling**
+   - Only open listings in `LST-100001` to `LST-100450` may be searched or held. `original_listing_id` values (`LST-200001` to `LST-200060`) are explicitly excluded from rebooking.
    - An open listing (`LST-100001` to `LST-100450`) is comparable only if it passes **all 5** tests:
      1. Dates covered: `available_from <= check_in_date` and `available_to >= check_out_date` (no gap)
      2. Fits the party: `max_guests >= party_size`
      3. Enough bedrooms: `bedrooms >= ticket.bedrooms`
      4. Can be held now: `status == "available"` (`on_hold` and `booked` fail)
      5. Price ceiling: `listing.nightly_price <= 1.20 * ticket.nightly_price`
+   - `hold_booking` MUST re-check `status == "available"` immediately before placing the hold so a listing that became `on_hold` or `booked` after search is rejected.
    - Any spend above the **120% per-night ceiling** requires sign-off from **Laura Schmidt** (Rebooking and Refund Policy Manager), which is **unavailable on 16 Nov 2026**.
 
 3. **Total Incident Uplift Budget**
