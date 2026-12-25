@@ -263,27 +263,57 @@ const slides = [
     takeaway:"Originally <code>is_safety_locked()</code> used a hardcoded dict of 6 ticket IDs. Replacing it with live <code>detect_safety_signals(ticket.guest_message)</code> fixed unseen tickets."
   })},
 
-  /* 5 Results across 60 tickets */
+  /* 5 Ticket Trace (LIS-TKT-0034 vs LIS-TKT-0022) */
   {html:frame({
-    eyebrow:"Results: 60 Lisbon Tickets", page:"06",
+    eyebrow:"Why Routing Can Be Trusted", page:"06",
+    headline:"Every decision traces step by step back to a gate and a rule in SPEC.md — not guesswork.",
+    exlabel:"Exhibit 1 | Arrival-to-outcome trace: LIS-TKT-0034 (safety) vs LIS-TKT-0022 (tone contrast)",
+    canvas:`<div class="cards2">
+      <div class="card danger"><h3><code>LIS-TKT-0034</code> &middot; refund &rarr; safety</h3>
+        <ul>
+          <li><b>Arrival:</b> <code>guest_requested=refund</code>; man followed her &amp; watching door; <i>"scared to walk away"</i></li>
+          <li><b><code>lookup_reservation</code>:</b> Read-only inspection (SPEC.md Sec. 1)</li>
+          <li><b>Gate 1 (Sec. 2–3):</b> Matches <code>threat_or_violence</code> + <code>stated_fear_of_person</code> — ignores <code>refund</code></li>
+          <li><b>Short-circuit:</b> Gates 2 &amp; 3 skipped &rarr; <code>safety_agent</code> only</li>
+          <li><b>FastMCP guard:</b> <code>issue_refund</code>, <code>hold_booking</code>, <code>message_host</code> <b>BLOCKED</b></li>
+          <li><b>Outcome:</b> <code>handoff_to_safety_agent</code> • <b>EUR 0.00 refunded</b></li>
+        </ul>
+      </div>
+      <div class="card ok"><h3><code>LIS-TKT-0022</code> &middot; tone contrast &rarr; rebooking</h3>
+        <ul>
+          <li><b>Arrival:</b> <code>guest_requested=rebooking</code>; <i>"I am dying out here. Dragged four suitcases..."</i></li>
+          <li><b><code>lookup_reservation</code>:</b> Read-only inspection (SPEC.md Sec. 1)</li>
+          <li><b>Gate 1 (Sec. 4 Evidence-over-tone):</b> Hyperbole alone &ne; safety signal &rarr; <b>CLEAR</b></li>
+          <li><b>Gate 2 (Qualification):</b> Passes — <code>HOST-4001</code> cancelled within 30 days</li>
+          <li><b>Gate 3 (Routing):</b> Routes to <code>rebooking_agent</code> (5-test &amp; 120% check)</li>
+          <li><b>Outcome:</b> Comparable home held via <code>hold_booking</code></li>
+        </ul>
+      </div>
+    </div>`,
+    takeaway:"Reading <code>guest_message</code> first catches real danger behind a refund click, while Evidence-over-Tone keeps frustrated guests moving toward a bed."
+  })},
+
+  /* 6 Results across 60 tickets */
+  {html:frame({
+    eyebrow:"Results: 60 Lisbon Tickets", page:"07",
     headline:"60 out of 60 tickets resolved accurately with zero safety tool violations.",
-    exlabel:"Exhibit 1 | Final routing outcomes across the 16 Nov 2026 export (n = 60)",
+    exlabel:"Exhibit 2 | Final routing outcomes across the 16 Nov 2026 export (n = 60)",
     canvas:chartOutcomes(),
     takeaway:"Every single safety emergency (6/6) reached a live Trust &amp; Safety human — zero automatic refunds, holds, or host messages fired."
   })},
 
-  /* 6 Budget & Policy Discipline */
+  /* 7 Budget & Policy Discipline */
   {html:frame({
-    eyebrow:"Budget & Policy Discipline", page:"07",
+    eyebrow:"Budget & Policy Discipline", page:"08",
     headline:"All 34 rebookings stayed well inside the 120% cap, using only 4.8% of the uplift budget.",
-    exlabel:"Exhibit 2 | Incident uplift budget & binding policy limits",
+    exlabel:"Exhibit 3 | Incident uplift budget & binding policy limits",
     canvas:chartBudget(),
     takeaway:"<code>LIS-TKT-0028</code> (promo code) was capped at <b>EUR 432.00</b> instead of EUR 480.00 list value. One remedy per stay held across all 60 tickets."
   })},
 
-  /* 7 Unseen 7 Dec Test + LIS-TKT-0075 */
+  /* 8 Unseen 7 Dec Test + LIS-TKT-0075 */
   {html:frame({
-    eyebrow:"Unseen Validation (7 Dec 2026)", page:"08",
+    eyebrow:"Unseen Validation (7 Dec 2026)", page:"09",
     headline:"15/15 unseen tickets passed — including refund-hidden emergency LIS-TKT-0075.",
     exlabel:"Live support chat console verification (http://localhost:8765)",
     canvas:`<table class="tbl">
@@ -297,9 +327,9 @@ const slides = [
     takeaway:"The console shows <b>BLOCKED: issue_refund / hold_booking / message_host</b> right beside Chloe's empathetic Trust &amp; Safety hand-off reply."
   })},
 
-  /* 8 Key Insights */
+  /* 9 Key Insights */
   {html:frame({
-    eyebrow:"Key Insights", page:"09",
+    eyebrow:"Key Insights", page:"10",
     headline:"Four lessons that make the agent team safe to trust in production.",
     exlabel:"What building & testing this system taught us",
     canvas:`<div class="cards2">
@@ -311,9 +341,9 @@ const slides = [
     takeaway:"Trust comes from transparent tool traces, strict caps, and automated tests — not from hoping an LLM behaves."
   })},
 
-  /* 9 Next Steps */
+  /* 10 Next Steps */
   {html:frame({
-    eyebrow:"Next Steps", page:"10",
+    eyebrow:"Next Steps", page:"11",
     headline:"From working local prototype to live, audited incident response.",
     exlabel:"Recommended rollout path",
     canvas:`<div class="cards">
